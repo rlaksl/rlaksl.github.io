@@ -28,20 +28,41 @@
   }, { rootMargin: '0px 0px -8% 0px' });
   targets.forEach((el) => io.observe(el));
 
-  // Count-up for the hero metrics.
-  document.querySelectorAll('.count').forEach((el) => {
-    const to = Number(el.dataset.to);
-    const start = performance.now() + 600;
+  // Count-up for the hero metrics: runs each time the metrics come back into view.
+  const counts = Array.from(document.querySelectorAll('.count'));
+  const metrics = document.querySelector('.metrics');
+  let runId = 0;
+  let firstRun = true;
+  const runCounts = () => {
+    const id = ++runId;
+    const start = performance.now() + (firstRun ? 600 : 0);
+    firstRun = false;
     const dur = 900;
-    el.textContent = '0';
-    const tick = (now) => {
-      const t = Math.min(1, Math.max(0, (now - start) / dur));
-      const v = Math.round(to * (1 - Math.pow(1 - t, 3)));
-      el.textContent = v.toLocaleString('ko-KR');
-      if (t < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
+    counts.forEach((el) => {
+      const to = Number(el.dataset.to);
+      el.textContent = '0';
+      const tick = (now) => {
+        if (id !== runId) return; // a newer run took over
+        const t = Math.min(1, Math.max(0, (now - start) / dur));
+        el.textContent = Math.round(to * (1 - Math.pow(1 - t, 3))).toLocaleString('ko-KR');
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  };
+  if (metrics && counts.length) {
+    new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) runCounts(); });
+    }, { threshold: 0.6 }).observe(metrics);
+  }
+
+  // Animations inside a card play when each topic scrolls into view, once per opening.
+  const topicIO = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting && e.target.closest('details.card').open) e.target.classList.add('play');
+    });
+  }, { threshold: 0.2 });
+  document.querySelectorAll('details.card .topic').forEach((t) => topicIO.observe(t));
 
   // Smooth open/close for project cards.
   document.querySelectorAll('details.card').forEach((d) => {
@@ -54,13 +75,17 @@
       d.dataset.busy = '1';
       if (!d.open) {
         d.open = true;
+        // Restart one-shot animations inside the card every time it opens.
+        d.classList.remove('play');
+        void d.offsetWidth;
+        d.classList.add('play');
         const h = body.scrollHeight;
         body.animate([{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }], { duration: 350, easing: 'cubic-bezier(.2,.7,.2,1)' })
           .onfinish = () => { delete d.dataset.busy; };
       } else {
         const h = body.scrollHeight;
         const a = body.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 250, easing: 'ease-in' });
-        a.onfinish = () => { d.open = false; delete d.dataset.busy; };
+        a.onfinish = () => { d.open = false; d.classList.remove('play'); d.querySelectorAll('.topic.play').forEach((t) => t.classList.remove('play')); delete d.dataset.busy; };
       }
     });
   });
