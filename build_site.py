@@ -110,7 +110,7 @@ replant = card(
         ('담당', '회원 도메인 · 공통 인증 · 메시징 모듈 · MSA 전환 참여'),
     ], src='%s · %s · %s' % (pr(269), pr(312), pr(350)))
     + topic('인증 상태 변경 뒤 기존 토큰 차단', '탈퇴 · 비밀번호 변경 뒤에도 남은 토큰은?', ba=('인증 상태가 바뀌어도 기존 Access가 만료 전까지 통과', '폐기 시각으로 Access, 인증 버전으로 Refresh를 거부'),
-          fig=flow([('Access', ['Access 발급 (iat 기록)', '폐기 시각 기록 → Redis', 'Gateway: iat &lt; 폐기 시각', '기존 Access 거부']),
+          fig=flow([('Access', ['Access 발급 (iat 기록)', '폐기 시각 기록 → Redis', 'Gateway: iat ≤ 폐기 시각', '기존 Access 거부']),
                     ('Refresh', ['Refresh 저장 (인증 버전 포함)', '인증 버전 +1 (DB)', '기존 Refresh로 재발급 요청', '버전 불일치 → 거부'])]),
           table=alt_table([('JPA @Version으로 인증 버전', '인증과 무관한 회원 정보 수정에도 버전이 올라 Refresh가 무효화됨'),
                            ('커밋 전에 Redis 기록', '롤백되면 폐기하지 않은 회원의 토큰이 막힘'),
