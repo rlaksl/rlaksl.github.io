@@ -3,15 +3,19 @@
   const links = Array.from(document.querySelectorAll('.nav ul a'));
   const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
   const sections = Array.from(byId.keys()).map((id) => document.getElementById(id)).filter(Boolean);
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      links.forEach((a) => a.classList.remove('on'));
-      const link = byId.get(entry.target.id);
-      if (link) link.classList.add('on');
-    });
-  }, { rootMargin: '-45% 0px -50% 0px' });
-  sections.forEach((s) => observer.observe(s));
+  // The current section is the last one whose top has passed the middle of the screen.
+  // Above the first section (the hero) nothing is highlighted.
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const mid = window.innerHeight / 2;
+    let current = null;
+    sections.forEach((s) => { if (s.getBoundingClientRect().top <= mid) current = s; });
+    links.forEach((a) => a.classList.toggle('on', !!current && a === byId.get(current.id)));
+  };
+  window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
 })();
 
 // Motion is added only when the user has not asked for reduced motion,

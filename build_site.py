@@ -434,7 +434,7 @@ page = f'''<!doctype html>
   <div class="modal-head"><strong id="modal-title"></strong><span><a id="modal-open" href="#" target="_blank" rel="noopener">새 탭에서 열기 ↗</a><button type="button" class="modal-close" aria-label="닫기">✕</button></span></div>
   <div class="modal-body"><iframe id="modal-frame" title="자료" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe></div>
 </dialog>
-<script src="main.js?v=7" defer></script>
+<script src="main.js?v=8" defer></script>
 </body>
 </html>
 '''
