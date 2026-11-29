@@ -65,3 +65,26 @@
     });
   });
 })();
+
+// Popup for videos, slides, and design files. The iframe loads only when opened.
+(function () {
+  const modal = document.getElementById('modal');
+  if (!modal) return;
+  const frame = document.getElementById('modal-frame');
+  const title = document.getElementById('modal-title');
+  const openLink = document.getElementById('modal-open');
+  const close = () => { modal.close(); };
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.doc');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation(); // the button sits inside a card summary; do not toggle the card
+    title.textContent = btn.dataset.title;
+    openLink.href = btn.dataset.src;
+    frame.src = btn.dataset.embed;
+    modal.showModal();
+  }, true);
+  modal.querySelector('.modal-close').addEventListener('click', close);
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  modal.addEventListener('close', () => { frame.src = 'about:blank'; }); // stop video playback
+})();
