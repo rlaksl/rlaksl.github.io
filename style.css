@@ -28,9 +28,8 @@ a { color: inherit; }
 /* nav */
 .nav {
   position: sticky; top: 0; z-index: 10;
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(240, 241, 232, 0.95);
   backdrop-filter: blur(6px);
-  border-bottom: 1px solid var(--line);
 }
 .nav .wrap { display: flex; justify-content: space-between; align-items: center; height: var(--nav-h); }
 .nav .logo { font-weight: 700; color: var(--deep); text-decoration: none; }
