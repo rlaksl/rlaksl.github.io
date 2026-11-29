@@ -97,19 +97,108 @@ def msa_fig():
             '</div>') % (left, right)
 
 
+def arch_fig():
+    """REPLANT system architecture, from docs/overview.md · services/*.md · infra/deploy.md (commit 466ec74)."""
+    b = lambda name, note='', cls='': '<span class="ab%s">%s%s</span>' % (' ' + cls if cls else '', name, '<small>%s</small>' % note if note else '')
+    row = lambda label, inner, cls='': '<div class="arch-row"><span class="arch-l">%s</span><div class="arch-c%s">%s</div></div>' % (label, ' ' + cls if cls else '', inner)
+    arr = '<i class="arch-a">→</i>'
+    svcs = [('Member', '회원 · 토큰 발급', 'mine'), ('Product', '상품 · 품종 · 검색'), ('Market', '주문 · Saga · <mark>리뷰</mark>'),
+            ('Payment', '예치금 · 결제'), ('Settlement', '정산'), ('Notification', '알림 · SSE'), ('AI', '분리 후 추가', 'later')]
+    return ('<div class="arch" role="img" aria-label="Nginx와 API Gateway를 거쳐 6개 서비스와 분리 후 추가된 AI 서비스로 요청이 가고, 서비스 사이는 내부 REST와 Kafka로 통신하며 서비스별 DB를 쓰는 구조">'
+            + row('진입', b('클라이언트', '웹 브라우저') + arr + b('Nginx', '리버스 프록시') + arr + b('API Gateway', 'JWT 1차 검증 · 요청 수 제한', 'gw'), 'line')
+            + row('서비스', ''.join(b(*s) for s in svcs), 'svc')
+            + row('통신', b('동기 · 내부 REST', '/internal/v1 · Gateway 미경유') + b('비동기 · Kafka', 'Outbox로 발행 · 받는 쪽 upsert'), 'two')
+            + row('데이터', b('PostgreSQL', '인스턴스 1개 · 서비스별 DB와 계정') + b('Redis', '토큰 폐기 시각 · 인증번호 · 요청 수')
+                  + b('OpenSearch', '상품 검색') + b('pgvector', '품종 의미 검색'), 'four')
+            + row('운영', b('앱 서버', 'Compose 5개 · K3s(Gateway · Market 2파드, AI)') + b('관측', 'Loki · Tempo · Prometheus · Grafana'), 'two')
+            + '</div>')
+
+
+def erd_fig():
+    """member_db tables, from services/member Flyway V1–V10 (key columns only)."""
+    def t(name, cols, cls=''):
+        li = ''.join('<li><span>%s</span><em>%s</em></li>' % c for c in cols)
+        return '<div class="et%s"><b>%s</b><ul>%s</ul></div>' % (' ' + cls if cls else '', name, li)
+    member = t('member', [('id', 'PK'), ('email · nickname · phone', 'UNIQUE'), ('provider · provider_id', 'UNIQUE'),
+                          ('account_no_enc', 'AES-GCM'), ('account_hash', 'HMAC · UNIQUE'), ('token_version', '인증 버전'),
+                          ('role · status', 'CHECK')], 'core')
+    rel = lambda card, tbl: '<div class="er"><span class="ec">%s</span>%s</div>' % (card, tbl)
+    return ('<div class="erd" role="img" aria-label="member 테이블을 중심으로 seller 1:1, address · 토큰 폐기 · 카카오 연결 해제 기록 1:N, 탈퇴 기록과 outbox는 FK 없음">'
+            '<p class="erd-db">member_db · 회원</p><div class="erd-main">%s</div><div class="erd-rel">%s</div>'
+            '<div class="erd-free"><p class="erd-cap">FK 없음</p>%s</div></div>') % (
+        member,
+        rel('1 : 1', t('seller', [('member_id', 'PK · FK'), ('intro', ''), ('review_consent_version', '')]))
+        + rel('1 : N', t('address', [('member_id', 'FK'), ('is_default', '기본 1개'), ('zipcode · address1', '')]))
+        + rel('1 : N', t('member_token_revocation', [('member_id', 'FK'), ('cutoff_at', '폐기 시각'), ('status', 'PENDING → RECORDED')]))
+        + rel('1 : N', t('member_kakao_unlink_receipt', [('member_id', 'FK · NULL 허용'), ('status · resume_state', '처리 단계'), ('lease_until', '처리권')])),
+        t('member_withdrawal_record', [('email_hash · phone_hash', 'HMAC'), ('withdrawn_at', '30일 보관')])
+        + t('outbox_event', [('id', 'UUID'), ('topic · payload', ''), ('status', '발행 대기')]))
+
+
+def review_erd():
+    """market_db review tables, from services/market Flyway V13."""
+    def t(name, cols, cls=''):
+        li = ''.join('<li><span>%s</span><em>%s</em></li>' % c for c in cols)
+        return '<div class="et%s"><b>%s</b><ul>%s</ul></div>' % (' ' + cls if cls else '', name, li)
+    return ('<div class="erd" role="img" aria-label="review 테이블과 review_tag 1:N, 주문과는 FK 없이 seller_order_id UNIQUE">'
+            '<p class="erd-db">market_db · 리뷰</p><div class="erd-main">%s</div><div class="erd-rel"><div class="er"><span class="ec">1 : N</span>%s</div></div></div>') % (
+        t('review', [('id', 'PK'), ('seller_order_id', 'UNIQUE · FK 없음'), ('order_id · buyer_id · seller_id', '작성 시 복사'),
+                     ('rating', '0.5 ~ 5.0'), ('content', '10 ~ 300자'), ('deleted_at', '소프트 삭제')], 'core'),
+        t('review_tag', [('review_id · tag', '복합 PK'), ('review_id', 'FK')]))
+
+
+def studyo_erd():
+    """StudyO role model, from MyBatis mappers (Study*Mapper.xml · GroupMapper.xml) and DTOs, commit efae3db. No DDL in repo."""
+    def t(name, cols, cls=''):
+        li = ''.join('<li><span>%s</span><em>%s</em></li>' % c for c in cols)
+        return '<div class="et%s"><b>%s</b><ul>%s</ul></div>' % (' ' + cls if cls else '', name, li)
+    users = t('users', [('id', 'PK'), ('user_id', '로그인 ID'), ('nickname', '서비스 닉네임'), ('global_role', 'USER · ADMIN')])
+    member = t('study_membership', [('id', 'PK'), ('user_id', '→ users'), ('group_id', '→ study_groups'),
+                                    ('member_role', 'ADMIN · MEMBER'), ('nickname', '스터디별 닉네임'),
+                                    ('membership_status', 'ACTIVE · INACTIVE'), ('joined_at · left_at', '')], 'core')
+    groups = t('study_groups', [('group_id', 'PK'), ('group_name', ''), ('max_members', ''), ('group_owner_id', '→ users')])
+    return ('<div class="erd3" role="img" aria-label="users 1:N study_membership N:1 study_groups. 역할과 닉네임은 study_membership에 있음">'
+            '%s<span class="ec3">1 : N</span>%s<span class="ec3">N : 1</span>%s</div>') % (users, member, groups)
+
+
+def api_table(rows):
+    body = ''.join('<tr><td>%s</td><td>%s</td></tr>' % r for r in rows)
+    return '<table class="alt api"><thead><tr><th>영역</th><th>경로 (외부 API는 /api/v1/ 뒤)</th></tr></thead><tbody>%s</tbody></table>' % body
+
+
+REPLANT_API_GUIDE = 'https://shiny-phosphorus-756.notion.site/42258baf23c6815dadeef1961537ee9f'
+
 SEATS = seats_fig()
 
 
 replant = card(
     '5인 → 4인 팀 프로젝트 · 2026년 하반기 · MSA 전환', 'REPLANT',
-    'C2C 식물 거래 플랫폼입니다. Spring Modulith 기반 모듈러 모놀리스를 6개 서비스로 나누는 과정에서 회원 도메인 · 공통 인증 · 메시징 모듈을 맡았습니다.',
+    'C2C 식물 거래 플랫폼입니다. Spring Modulith 기반 모듈러 모놀리스를 6개 서비스로 나누는 과정에서 회원 도메인 · 리뷰 · 공통 인증 · 메시징 모듈을 맡았습니다.',
     '서비스가 분리되어도 인증과 데이터의 일관성을 유지하는 설계',
     ['Java', 'Spring Boot', 'PostgreSQL', 'Redis', 'Kafka'],
     topic('모듈러 모놀리스에서 MSA로', 'Member · Product · Market · Payment · Settlement · Notification', fig=msa_fig(), rows=[
         ('구조', 'API Gateway에서 JWT를 검증하고, 서비스마다 DB를 논리적으로 분리했습니다.'),
         ('통신', '동기 조회는 내부 REST API, 상태 전파는 Kafka와 Outbox 기반 이벤트로 처리합니다.'),
-        ('담당', '회원 도메인 · 공통 인증 · 메시징 모듈 · MSA 전환 참여'),
+        ('담당', '회원 도메인 · 리뷰 · 공통 인증 · 메시징 모듈 · MSA 전환 참여'),
     ], src='%s · %s · %s' % (pr(269), pr(312), pr(350)))
+    + topic('시스템 아키텍처', '요청은 Gateway에서 한 번, 서비스에서 한 번 더 검증합니다', fig=arch_fig(), rows=[
+        ('인증', 'member가 RS256 개인키로 발급하고, Gateway와 각 서비스는 공개키로 검증합니다.'),
+        ('데이터', '한 PostgreSQL 인스턴스 안에서 서비스마다 DB와 계정을 나누고, 다른 서비스 DB를 참조하는 FK를 두지 않습니다.'),
+    ])
+    + topic('담당 도메인 ERD · API', 'member_db 7개 테이블 · market_db 리뷰 2개 테이블', fig=erd_fig() + review_erd(), rows=[
+        ('설계', '탈퇴 기록은 member_id 없이 HMAC만 남겨, 익명화한 뒤에도 30일 재가입 제한을 확인합니다. 계좌는 암호문과 HMAC 비교값을 함께 저장합니다.'),
+        ('리뷰', '판매자 주문당 1건을 seller_order_id UNIQUE로 보장해 동시에 써도 1건만 저장하고, 삭제는 소프트 삭제로 처리해 다시 쓸 수 없게 했습니다.'),
+        ('API', '회원 · 리뷰 외부 API와 payment용 내부 API 1개. 요청 · 응답 · 오류 코드는 <a href="%s" target="_blank" rel="noopener">API 가이드</a>에 정리했습니다.' % REPLANT_API_GUIDE),
+    ], table=api_table([
+        ('인증', 'auth/email/send · auth/email/verify · auth/login · auth/logout · auth/reissue · auth/passwordResets · auth/accountReminders'),
+        ('가입', 'users · users/social · users/nicknameAvailability · users/phoneAvailability'),
+        ('내 정보', 'users/me · users/me/nickname · users/me/password · users/me/addresses'),
+        ('계좌', 'users/me/account/verifications · users/me/account/changeTokens · users/me/account'),
+        ('판매자', 'sellers · sellers/{sellerId} · sellers/me/intro · sellers/consent-policy'),
+        ('탈퇴', 'users/me/withdrawal · users/me/withdrawal/verifications · users/me/withdrawal/tokens · webhooks/kakao/unlink'),
+        ('리뷰', 'reviews · reviews/summary · reviews/me · reviews/writable · reviews/orders/{orderId} · reviews/{reviewId}'),
+        ('내부', 'GET /internal/v1/members/{memberId}/account — payment 인출 신청 시'),
+    ]))
     + topic('인증 상태 변경 뒤 기존 토큰 차단', '탈퇴 · 비밀번호 변경 뒤에도 남은 토큰은?', ba=('인증 상태가 바뀌어도 기존 Access가 만료 전까지 통과', '폐기 시각으로 Access, 인증 버전으로 Refresh를 거부'),
           fig=flow([('Access', ['Access 발급 (iat 기록)', '폐기 시각 기록 → Redis', 'Gateway: iat ≤ 폐기 시각', '기존 Access 거부']),
                     ('Refresh', ['Refresh 저장 (인증 버전 포함)', '인증 버전 +1 (DB)', '기존 Refresh로 재발급 요청', '버전 불일치 → 거부'])]),
@@ -212,9 +301,9 @@ studyo = card(
     '스터디 협업 플랫폼입니다. 팀장으로 기획 · 디자인 · 풀스택 개발을 맡았습니다.',
     '스터디 단위 권한 모델 구현',
     ['Spring Boot', 'MyBatis', 'Oracle', 'React', 'AWS EC2', 'GitHub Actions'],
-    topic('한 회원이 스터디마다 다른 역할을 갖도록', '한 사람이 스터디마다 다른 역할이라면?', ba=('User에 role을 두어 스터디별 역할 불가', 'StudyMember에 role을 두어 스터디 단위 권한'), rows=[
-        ('문제', 'User에 role과 nickname을 저장하면 같은 사용자가 여러 스터디에서 서로 다른 역할을 갖기 어렵습니다.'),
-        ('결정', '<b>역할을 회원이 아닌 소속에 둡니다.</b> User 1 : N StudyMember N : 1 Study 구조로, StudyMember에 role · study_nickname을 둡니다.'),
+    topic('한 회원이 스터디마다 다른 역할을 갖도록', '한 사람이 스터디마다 다른 역할이라면?', ba=('users에 role을 두어 스터디별 역할 불가', 'study_membership에 member_role을 두어 스터디 단위 권한'), fig=studyo_erd(), rows=[
+        ('문제', 'users에 role과 nickname을 저장하면 같은 사용자가 여러 스터디에서 서로 다른 역할을 갖기 어렵습니다.'),
+        ('결정', '<b>역할을 회원이 아닌 소속에 둡니다.</b> users 1 : N study_membership N : 1 study_groups 구조로, study_membership에 member_role · nickname을 둡니다.'),
         ('구현', 'Service 계층 인가와 MyBatis 동적 SQL로 스터디별 권한과 조회 조건을 검증합니다.'),
     ], src='<a href="%s">studyO-backend</a>' % STUDYO),
     doc_items=[('시연영상', yt('YQAbBxCMgDo'), 'https://www.youtube.com/watch?v=YQAbBxCMgDo'),
@@ -257,7 +346,7 @@ page = f'''<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Red+Hat+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body class="v-bold">
 <nav class="nav"><div class="wrap">
