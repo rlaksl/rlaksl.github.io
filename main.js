@@ -80,13 +80,29 @@
         void d.offsetWidth;
         d.classList.add('play');
         const h = body.scrollHeight;
+        body.style.overflow = 'hidden'; // only while animating, so the sticky close button can stick afterwards
         body.animate([{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }], { duration: 350, easing: 'cubic-bezier(.2,.7,.2,1)' })
-          .onfinish = () => { delete d.dataset.busy; };
+          .onfinish = () => { body.style.overflow = ''; delete d.dataset.busy; };
       } else {
         const h = body.scrollHeight;
+        body.style.overflow = 'hidden';
         const a = body.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 250, easing: 'ease-in' });
-        a.onfinish = () => { d.open = false; d.classList.remove('play'); d.querySelectorAll('.topic.play').forEach((t) => t.classList.remove('play')); delete d.dataset.busy; };
+        a.onfinish = () => { body.style.overflow = ''; d.open = false; d.classList.remove('play'); d.querySelectorAll('.topic.play').forEach((t) => t.classList.remove('play')); delete d.dataset.busy; };
       }
+    });
+  });
+})();
+
+// Floating close button inside an open card: closes it and brings the card title back into view.
+(function () {
+  document.querySelectorAll('details.card .card-close').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const d = btn.closest('details.card');
+      const navH = document.querySelector('.nav')?.offsetHeight || 0;
+      const top = d.getBoundingClientRect().top + window.scrollY - navH - 12;
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+      d.querySelector('summary').click();
     });
   });
 })();

@@ -89,7 +89,10 @@ details.card summary::-webkit-details-marker { display: none; }
 .toggle { display: inline-block; margin-top: 18px; font-size: 13px; font-weight: 700; color: var(--olive); }
 .toggle::after { content: '펼쳐 보기 ↓'; }
 details.card[open] .toggle::after { content: '접기 ↑'; }
-.detail { padding: 0 28px 32px; overflow: hidden; }
+.detail { padding: 0 28px 32px; }
+.card-close-bar { position: sticky; bottom: 18px; display: flex; justify-content: flex-end; margin-top: 24px; pointer-events: none; z-index: 5; }
+.card-close { pointer-events: auto; border: 0; cursor: pointer; font: inherit; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: var(--lime, #d6ef66); background: rgba(38, 41, 14, 0.38); transition: background .2s ease; }
+.card-close:hover, .card-close:focus-visible { background: rgba(38, 41, 14, 0.55); }
 .topic { border-top: 1px solid var(--line); padding: 26px 0; }
 .topic h4 { font-size: 20px; margin: 0 0 4px; line-height: 1.4; }
 .topic .sub { font-size: 14px; color: var(--muted); margin: 0 0 16px; }

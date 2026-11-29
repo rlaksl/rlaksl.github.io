@@ -68,7 +68,8 @@ def card(label, title, desc, result, tags, detail, doc_items=None):
     t = ''.join('<span>%s</span>' % x for x in tags)
     res = '<p class="result">%s</p>' % result if result else ''
     return ('<details class="card"><summary><div class="label">%s</div><h3>%s</h3><p class="desc">%s</p>%s'
-            '<div class="tags">%s</div>%s<span class="toggle"></span></summary><div class="detail">%s</div></details>') % (label, title, desc, res, t, docs(doc_items), detail)
+            '<div class="tags">%s</div>%s<span class="toggle"></span></summary><div class="detail">%s'
+            '<div class="card-close-bar"><button type="button" class="card-close" title="접기" aria-label="카드 접기">↑</button></div></div></details>') % (label, title, desc, res, t, docs(doc_items), detail)
 
 
 def seats_fig(cols=24, rows=6, win=(2, 11)):
@@ -256,7 +257,7 @@ page = f'''<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Red+Hat+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body class="v-bold">
 <nav class="nav"><div class="wrap">
@@ -344,7 +345,7 @@ page = f'''<!doctype html>
   <div class="modal-head"><strong id="modal-title"></strong><span><a id="modal-open" href="#" target="_blank" rel="noopener">새 탭에서 열기 ↗</a><button type="button" class="modal-close" aria-label="닫기">✕</button></span></div>
   <div class="modal-body"><iframe id="modal-frame" title="자료" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe></div>
 </dialog>
-<script src="main.js?v=6" defer></script>
+<script src="main.js?v=7" defer></script>
 </body>
 </html>
 '''
