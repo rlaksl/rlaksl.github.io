@@ -143,7 +143,10 @@ details.card[open] .toggle::after { content: '접기 ↑'; }
 .clist .k { font-size: 14px; font-weight: 700; color: var(--olive); }
 .clist .v { font-size: 16px; }
 .clist a:hover .v { text-decoration: underline; text-underline-offset: 4px; }
-footer { padding: 28px 0 40px; font-size: 13px; color: var(--muted); }
+footer { padding: 16px 0 18px; font-size: 13px; color: var(--muted); }
+footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 24px; }
+footer a { color: var(--olive); font-weight: 700; text-decoration: none; }
+footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 760px) {
   .nav ul { gap: 14px; }
@@ -305,3 +308,10 @@ details.card:not([open]):hover { transform: translateY(-3px); box-shadow: 0 10px
 .motion .topic.play .svcs .mod { animation: svcOut .5s cubic-bezier(.2,.7,.2,1) calc(350ms + var(--i) * 90ms) both; }
 @media (max-width: 760px) { .msa-fig { grid-template-columns: 1fr; } .mod { font-size: 11px; overflow-wrap: normal; } .svcs { gap: 8px; } .msa-arr { transform: rotate(90deg); justify-self: center; padding-top: 0; } }
 @media (prefers-reduced-motion: reduce) { .motion .topic.play .svcs .mod { animation: none; } }
+
+/* small screens: keep the contact arrow at the right edge instead of under the text */
+@media (max-width: 760px) {
+  .clist a { grid-template-columns: 1fr auto; column-gap: 16px; }
+  .clist .k, .clist .v { grid-column: 1; }
+  .clist .go { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+}
