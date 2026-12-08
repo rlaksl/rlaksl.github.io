@@ -2,14 +2,16 @@
 
 Edit the content in this file, then run: python build_site.py
 """
-import os, sys, urllib.parse
+import os, re, sys, urllib.parse
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html')
 GH = 'https://github.com/rlaksl'
 REPLANT = 'https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE'
+REPLANT_FE = 'https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_FE'
 SBX = 'https://github.com/rlaksl/financial-verification-sandbox'
 TICKET = 'https://github.com/rlaksl/concert-ticketing-be'
 STUDYO = 'https://github.com/rlaksl/studyO-backend'
+STUDYO_FE = 'https://github.com/rlaksl/studyO-frontend'
 WIKI = 'https://github.com/rlaksl/portfolio_hwanhui/wiki'
 STUDYO_DECK = 'https://www.figma.com/deck/wcNAN0dl7TiPoTO4TzYsaJ/StudyO-PPT?node-id=1-140&t=PI0KkJlneVQUEtio-1&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1'
 MMALL_PLAN = 'https://www.figma.com/proto/UG7itBeM6mzU3uAY8uKA7W/%ED%8F%AC%ED%8F%B4-%EA%B8%B0%ED%9A%8D%EC%84%9C--%EB%B0%9C%ED%91%9C-%EB%8C%80%EB%B3%B8?node-id=1-44&t=1QX3At6wkCADjdZJ-1&scaling=contain&content-scaling=fixed&page-id=0%3A1'
@@ -38,14 +40,16 @@ def flow(lanes):
     return '<div class="flow">%s</div>' % ''.join(out)
 
 
-def topic(title, sub, rows, src='', ba=None, fig='', table=''):
+def topic(title, sub, rows, src='', ba=None, fig='', table='', mine=False):
+    """mine: a topic the author implemented in a team project (marked '본인 구현')."""
     r = ''.join('<dt>%s</dt><dd>%s</dd>' % (k, v) for k, v in rows)
     s = '<p class="src">근거 · %s</p>' % src if src else ''
     b = ''
     if ba:
         b = ('<div class="ba"><div class="as"><span class="tag">AS-IS</span><p>%s</p></div><span class="arr">→</span>'
              '<div class="to"><span class="tag">TO-BE</span><p>%s</p></div></div>') % ba
-    return '<div class="topic"><h4>%s</h4><p class="sub">%s</p>%s%s<dl class="rows">%s</dl>%s%s</div>' % (title, sub, b, fig, r, table, s)
+    badge = '<span class="own">본인 구현</span>' if mine else ''
+    return '<div class="topic"><h4>%s%s</h4><p class="sub">%s</p>%s%s<dl class="rows">%s</dl>%s%s</div>' % (title, badge, sub, b, fig, r, table, s)
 
 
 def yt(vid):
@@ -57,19 +61,44 @@ def figma(url):
 
 
 def docs(items):
-    """items: (label, embed_url, original_url). Buttons open a popup; GitHub links stay as new-tab links elsewhere."""
+    """items: (label, embed_url, original_url). Buttons open a popup; GitHub links stay as new-tab links elsewhere.
+    embed_url None marks a link that no longer works: shown as a disabled status button."""
     if not items:
         return ''
-    b = ''.join('<button type="button" class="doc" data-embed="%s" data-src="%s" data-title="%s">%s</button>' % (e, o, l, l) for l, e, o in items)
-    return '<div class="docs">%s</div>' % b
+    def one(l, e, o):
+        if e is None:
+            return '<button type="button" class="doc off" aria-disabled="true">%s</button>' % l
+        return '<button type="button" class="doc" data-embed="%s" data-src="%s" data-title="%s">%s</button>' % (e, o, l, l)
+    return '<div class="docs">%s</div>' % ''.join(one(*x) for x in items)
 
 
-def card(label, title, desc, result, tags, detail, doc_items=None):
+GH_MARK = ('<svg class="gh-mark" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>')
+
+
+def card(cid, label, role, repos, title, desc, result, tags, detail, doc_items=None):
+    """label: '인원 | 기간'. role: 담당 (team projects only). repos: [(name, url)] shown top-right."""
     t = ''.join('<span>%s</span>' % x for x in tags)
     res = '<p class="result">%s</p>' % result if result else ''
-    return ('<details class="card"><summary><div class="label">%s</div><h3>%s</h3><p class="desc">%s</p>%s'
+    head = '<div class="label">%s</div>' % label
+    if role:
+        head += '<div class="label">담당 <span class="label-v">%s</span></div>' % role
+    links = ''.join('<a class="gh" href="%s" target="_blank" rel="noopener">%s ↗</a>' % (u, n) for n, u in repos)
+    top = '<div class="card-top"><div>%s</div><div class="repo">%s%s</div></div>' % (head, GH_MARK, links)
+    # Topic shortcuts at the top of an opened card with three or more topics.
+    heads = re.findall(r'<div class="topic"><h4>(.*?)(?:<span class="own">.*?</span>)?</h4>', detail)
+    if len(heads) >= 3:
+        n = [0]
+        def _id(m):
+            n[0] += 1
+            return '<div class="topic" id="%s-t%d">' % (cid, n[0])
+        detail = re.sub(r'<div class="topic">', _id, detail)
+        nav = ''.join('<a href="#%s-t%d">%s</a>' % (cid, i + 1, h) for i, h in enumerate(heads))
+        detail = '<nav class="toc" aria-label="이 카드의 토픽"><p class="toc-cap">이 카드의 토픽</p><div class="toc-list">%s</div></nav>' % nav + detail
+    # An empty docs row keeps the toggle at the same height as cards that have buttons.
+    d = docs(doc_items) or '<div class="docs" aria-hidden="true"></div>'
+    return ('<details class="card" id="%s"><summary>%s<h3>%s</h3><p class="desc">%s</p>%s'
             '<div class="tags">%s</div>%s<span class="toggle"></span></summary><div class="detail">%s'
-            '<div class="card-close-bar"><button type="button" class="card-close" title="접기" aria-label="카드 접기">↑</button></div></div></details>') % (label, title, desc, res, t, docs(doc_items), detail)
+            '<div class="card-close-bar"><button type="button" class="card-close" title="접기" aria-label="카드 접기">↑</button></div></div></details>') % (cid, top, title, desc, res, t, d, detail)
 
 
 def seats_fig(cols=24, rows=6, win=(2, 11)):
@@ -172,7 +201,8 @@ SEATS = seats_fig()
 
 
 replant = card(
-    '5인 → 4인 팀 프로젝트 · 2026년 하반기 · MSA 전환', 'REPLANT',
+    'replant', '5인 → 4인 팀 프로젝트 | 2026.09 - 11', '회원 · 리뷰 · 공통 인증 · 메시징',
+    [('Backend', REPLANT), ('Frontend', REPLANT_FE)], 'REPLANT',
     'C2C 식물 거래 플랫폼입니다. Spring Modulith 기반 모듈러 모놀리스를 6개 서비스로 나누는 과정에서 회원 도메인 · 리뷰 · 공통 인증 · 메시징 모듈을 맡았습니다.',
     '서비스가 분리되어도 인증과 데이터의 일관성을 유지하는 설계',
     ['Java', 'Spring Boot', 'PostgreSQL', 'Redis', 'Kafka'],
@@ -198,7 +228,7 @@ replant = card(
         ('탈퇴', 'users/me/withdrawal · users/me/withdrawal/verifications · users/me/withdrawal/tokens · webhooks/kakao/unlink'),
         ('리뷰', 'reviews · reviews/summary · reviews/me · reviews/writable · reviews/orders/{orderId} · reviews/{reviewId}'),
         ('내부', 'GET /internal/v1/members/{memberId}/account — payment 인출 신청 시'),
-    ]))
+    ]), mine=True)
     + topic('인증 상태 변경 뒤 기존 토큰 차단', '탈퇴 · 비밀번호 변경 뒤에도 남은 토큰은?', ba=('인증 상태가 바뀌어도 기존 Access가 만료 전까지 통과', '폐기 시각으로 Access, 인증 버전으로 Refresh를 거부'),
           fig=flow([('Access', ['Access 발급 (iat 기록)', '폐기 시각 기록 → Redis', 'Gateway: iat ≤ 폐기 시각', '기존 Access 거부']),
                     ('Refresh', ['Refresh 저장 (인증 버전 포함)', '인증 버전 +1 (DB)', '기존 Refresh로 재발급 요청', '버전 불일치 → 거부'])]),
@@ -212,7 +242,7 @@ replant = card(
         ('결정', '<b>폐기 시각으로 Access를, 인증 버전으로 Refresh를 막습니다.</b> Gateway는 iat가 폐기 시각보다 이전인 Access를 거부하고, Refresh는 인증 버전이 다르면 재발급을 거부합니다.'),
         ('대안 비교', 'JPA @Version은 인증과 무관한 수정에도 Refresh를 무효화하고, 커밋 전 Redis 기록은 롤백 시 정상 회원을 막아서 채택하지 않았습니다.'),
         ('보완', 'Redis 기록이 실패해도 DB 변경과 같은 트랜잭션에 저장한 폐기 작업을 재처리합니다 (10초 간격 · 실패 시 10초 → 30초 → 1분).'),
-    ], src='%s · %s · %s · ADR 0022' % (pr(271), pr(312), pr(455)))
+    ], src='%s · %s · %s · ADR 0022' % (pr(271), pr(312), pr(455)), mine=True)
     + topic('같은 초 401을 정상 발급으로', '폐기와 같은 초에 로그인하면 왜 401일까?', ba=('폐기와 같은 초에 발급한 정상 Access도 401', '발급 초 &gt; 최근 폐기 초를 보장해 정상 발급'),
           table=alt_table([('Gateway 규칙을 iat &lt; 끊은 시각으로', '폐기보다 먼저 발급된 같은 초 Access가 통과'),
                            ('iat를 다음 초로 기록', '실제 발급 시각과 다른 값이 토큰에 남음'),
@@ -222,7 +252,7 @@ replant = card(
         ('문제', 'Gateway는 iat ≤ 끊은 시각인 Access를 거절해, 폐기와 같은 초에 정상 발급한 Access도 401을 받았습니다.'),
         ('결정', '<b>규칙은 그대로, 발급 시점을 보장합니다.</b> DB 기준 발급 초가 최근 폐기 초보다 클 때만 발급하고, 아니면 롤백 → 잠금 밖 대기(최대 1초) → 재시도합니다.'),
         ('검증', 'member 전체 테스트 711개 통과 (로컬 · 실패 0 · 건너뜀 0). Gateway를 통한 실제 HTTP 통과는 테스트 범위 밖입니다.'),
-    ], src='%s · ADR 0032' % pr(641))
+    ], src='%s · ADR 0032' % pr(641), mine=True)
     + topic('암호화한 계좌로도 중복 등록 차단', '암호화하면서 중복을 검증할 수 있을까?', ba=('무작위 IV 암호문은 매번 달라 비교 불가', 'HMAC 비교값 + DB UNIQUE로 동시 등록까지 거부'),
           table=alt_table([('AES 암호문끼리 비교', 'nonce가 매번 달라 같은 계좌를 판별할 수 없음'),
                            ('일반 SHA-256', '비밀키가 없어 계좌번호 대입 공격을 고려해야 함'),
@@ -233,23 +263,24 @@ replant = card(
         ('결정', '<b>복원은 AES-256-GCM으로, 중복 비교는 HMAC-SHA256으로 — 키와 책임을 나눕니다.</b> 동시 등록 요청은 DB UNIQUE가 최종 거부합니다.'),
         ('검증', 'member 테스트 520개 통과(+50, 로컬). 실제 PostgreSQL UNIQUE 제약과 일회용 토큰 재사용 방지를 통합 테스트로 확인했습니다.'),
         ('한계', '외부 계좌 인증 API를 쓰지 않아 계좌 실존 · 예금주 일치 · 소유 여부는 검증하지 않습니다.'),
-    ], src=pr(489))
+    ], src=pr(489), mine=True)
     + topic('Kafka 이벤트 속 민감정보를 필드 단위로 암호화', '서비스 사이를 오가는 민감정보는 누가 지킬까?', rows=[
         ('결정', '<b>이벤트 필드 단위 암호화.</b> AES-256-GCM, 랜덤 IV, 키 버전과 AAD로 암호문과 접두사의 위변조를 검증합니다.'),
         ('키 교체', '현재 키로 암호화하고, 접두사의 키 버전으로 복호화해 이전 키로 만든 암호문도 읽습니다.'),
         ('검증', 'EventFieldCipher 단위 테스트 9개 (변조 · 형식 오류 · 키 교체 · 민감정보 미노출)'),
-    ], src=pr(375))
+    ], src=pr(375), mine=True)
     + topic('거래가 남은 회원은 탈퇴를 막는다', '분산 환경의 회원 탈퇴 — Fail-closed', rows=[
         ('결정', '<b>세 서비스가 모두 허용할 때만 탈퇴합니다.</b> Market · Payment · Settlement를 병렬 조회하고, 모두 ALLOWED일 때만 진행하는 Fail-closed 정책입니다.'),
         ('트랜잭션', '외부 호출 동안 DB 잠금을 쥐지 않고, 최종 트랜잭션에서 상태와 인증 버전을 다시 확인합니다.'),
         ('장애 실험', '로컬 측정(PR #655, 미병합): 정상 탈퇴 10/10 성공 · 평균 127ms · 직후 기존 Access 401. Settlement 오류 · 지연은 503 후 재시도 성공.'),
-    ], src='%s · %s · %s · %s · ADR 0028' % (pr(454), pr(530), pr(544), pr(566))),
-    doc_items=[('결과보기', 'https://replant.kro.kr/', 'https://replant.kro.kr/'),
-               ('발표자료', 'assets/replant-report.pdf', 'assets/replant-report.pdf'),
-               ('시연영상 (세미)', 'https://drive.google.com/file/d/11Phy_ktpd0EepW6dY-GBlTAxZB2DMWPt/preview', 'https://drive.google.com/file/d/11Phy_ktpd0EepW6dY-GBlTAxZB2DMWPt/view')])
+    ], src='%s · %s · %s · %s · ADR 0028' % (pr(454), pr(530), pr(544), pr(566)), mine=True),
+    doc_items=[('결과보기 · 서비스 종료', None, None),
+               ('시연영상', yt('cV29dyGJ68o') + '?start=388', 'https://www.youtube.com/watch?v=cV29dyGJ68o&t=388s'),
+               ('발표자료', 'assets/replant-report.pdf', 'assets/replant-report.pdf')])
 
 sandbox = card(
-    '개인 프로젝트 · 2026.11 ~ 현재 · <span class="wip">개발 진행 중</span>', '금융 인증 API 샌드박스',
+    'sandbox', '개인 프로젝트 | 2026.11 - 현재 | <span class="wip">개발 진행 중</span>', None,
+    [('Backend', SBX)], '금융 인증 API 샌드박스',
     'REPLANT에서 확인하지 못한 계좌 실존 · 소유 여부를 직접 다뤄 보려고 시작한 모의 금융 인증 API입니다. 지금은 Phase 0(요구사항 · 위협 모델 · 개발 환경 구축) 단계로, 앱 코드는 아직 작성 전입니다.',
     '3개 플랫폼 배포물 검증 · 병합 차단 확인',
     ['위협 모델', 'GitHub Actions', 'Rulesets', 'Sigstore'],
@@ -276,7 +307,8 @@ sandbox = card(
     ], src='<a href="%s/issues/9">Issue #9</a> · PR #21–#25' % SBX))
 
 ticket = card(
-    '개인 프로젝트 · 2025.12', '공연 티켓 예매 시스템',
+    'ticket', '개인 프로젝트 | 2025.12 시작 · 2026.12 개선 및 재검증', None,
+    [('Backend', TICKET)], '티켓 예매 시스템',
     '병원 예약 시스템을 만들며 겪은 예약 중복 문제를 계기로, 요청이 몰리는 예약 상황을 직접 검증하는 프로젝트로 이어갔습니다.',
     '동일 좌석 요청 19,000건 중 중복 예약 0건',
     ['Spring Boot', 'JPA', 'MySQL', 'Redis', 'WebSocket', 'JMeter'],
@@ -297,7 +329,8 @@ ticket = card(
     ]))
 
 studyo = card(
-    '6인 팀 프로젝트 · 2025.07 ~ 08 · 팀장', 'StudyO',
+    'studyo', '6인 팀 프로젝트 | 2025.07 - 08', '팀장 · 기획 · 디자인 · 풀스택',
+    [('Backend', STUDYO), ('Frontend', STUDYO_FE)], 'StudyO',
     '스터디 협업 플랫폼입니다. 팀장으로 기획 · 디자인 · 풀스택 개발을 맡았습니다.',
     '스터디 단위 권한 모델 구현',
     ['Spring Boot', 'MyBatis', 'Oracle', 'React', 'AWS EC2', 'GitHub Actions'],
@@ -314,6 +347,12 @@ others = [('병원 예약 시스템', '2025.11–12 · 개인 · Spring Boot · 
           ('JavaNyang', '2025.05–07 · React · Supabase · PostgreSQL', '실시간 퀴즈 대전, 이벤트 구독 및 게임 상태 동기화', GH + '/JavaNyang', [('시연영상', yt('uUBhM42BH-0'), 'https://www.youtube.com/watch?v=uUBhM42BH-0'), ('발표자료', JN_SLIDES + '/preview', JN_SLIDES + '/edit?usp=sharing'), ('결과보기', 'https://hyunsuplee.github.io/JavaNyang/', 'https://hyunsuplee.github.io/JavaNyang/')]),
           ('RocketBookstore', '2025.03–04 · JSP · Oracle', '관리자 페이지 및 재고관리 기능 구현', GH + '/RocketBookstore', [])]
 other_html = ''.join('<li><div><b>%s</b><span>%s</span></div><div>%s%s</div><a class="gh" href="%s" target="_blank" rel="noopener">GitHub ↗</a></li>' % (n, m, d, docs(dl), g) for n, m, d, g, dl in others)
+
+education = [('프로그래머스 데브코스 심화', '2026.09–11 | 344시간', 'Spring AI와 MSA를 활용한 백엔드 개발'),
+             ('프로젝트 기반 풀스택 개발자 취업캠프', '2025.01–08 | 1206시간', 'Java · Spring Boot · Oracle 백엔드 개발, React 프론트엔드, AWS 배포'),
+             ('학점은행제 컴퓨터공학 학사과정', '2025.04 - 진행 중', '데이터베이스 · 자료구조 · 알고리즘 · 운영체제 · 컴퓨터네트워크 등 23과목 이수')]
+# Same list layout as 이전 프로젝트 (.other); the empty last cell keeps its three-column grid.
+edu_html = ''.join('<li><div><b>%s</b><span>%s</span></div><div>%s</div><i></i></li>' % e for e in education)
 
 notes = [('Architecture', '모노레포(Gradle 멀티 프로젝트) 구성 기록'), ('Architecture', '공통 Outbox 모듈 멘토링 코드 리뷰'),
          ('Auth & Security', 'Spring Security · JWT 인증인가 설계'), ('Auth & Security', '카카오 소셜 로그인 및 연결 해제 웹훅 구현 기록'),
@@ -332,8 +371,7 @@ focus = [('데이터 정합성', '동시성 제어 · 트랜잭션 · 중복 처
 focus_html = ''.join('<li><span class="n mono">%02d</span><div><div class="h">%s</div><div class="d">%s</div></div></li>' % (i + 1, h, d) for i, (h, d) in enumerate(focus))
 
 contacts = [('Email', 'mailto:eehiuh@gmail.com', 'eehiuh@gmail.com'), ('GitHub', GH, 'github.com/rlaksl'),
-            ('Technical Wiki', WIKI, '기술 구현 및 설계 기록'), ('REPLANT', REPLANT, '백엔드 프로젝트 저장소'),
-            ('Financial Sandbox', SBX, '금융 인증 API 샌드박스 저장소'), ('PDF Portfolio', 'assets/portfolio.pdf', '전체 포트폴리오 PDF')]
+            ('Technical Wiki', WIKI, '기술 구현 및 설계 기록'), ('PDF Portfolio', 'assets/portfolio.pdf', '전체 포트폴리오 PDF')]
 contact_html = ''.join('<li><a href="%s"><span class="k">%s</span><span class="v">%s</span><span class="go">↗</span></a></li>' % (h, k, v) for k, h, v in contacts)
 
 page = f'''<!doctype html>
@@ -346,7 +384,7 @@ page = f'''<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Red+Hat+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body class="v-bold">
 <nav class="nav"><div class="wrap">
@@ -371,9 +409,9 @@ page = f'''<!doctype html>
     <a class="btn btn-pdf" href="assets/portfolio.pdf" target="_blank" rel="noopener">PDF 포트폴리오 ↓</a>
   </div>
   <div class="metrics hero-in">
-    <div class="metric"><div class="num"><span class="count" data-to="19000">19,000</span><small>건</small></div><div class="t">동시 예약 요청 검증</div><div class="s">동일 좌석 중복 예약 0건</div></div>
-    <div class="metric"><div class="num"><span class="count" data-to="6">6</span><small>개</small></div><div class="t">마이크로서비스 구조 전환 참여</div><div class="s">서비스 분리 및 분산 인증</div></div>
-    <div class="metric"><div class="num"><span class="count" data-to="3">3</span><small>단계</small></div><div class="t">개발 보안 검증 체계</div><div class="s">로컬 검사 · CI · 병합 통제</div></div>
+    <div class="metric"><div class="num"><span class="count" data-to="19000">19,000</span><small>건</small></div><div class="t">동시 예약 요청 검증</div><div class="s">동일 좌석 중복 예약 0건</div><a class="ev" href="#ticket">티켓 예매에서 보기 ↓</a></div>
+    <div class="metric"><div class="num"><span class="count" data-to="6">6</span><small>개</small></div><div class="t">마이크로서비스 구조 전환 참여</div><div class="s">서비스 분리 및 분산 인증</div><a class="ev" href="#replant">REPLANT에서 보기 ↓</a></div>
+    <div class="metric"><div class="num"><span class="count" data-to="3">3</span><small>단계</small></div><div class="t">개발 보안 검증 체계</div><div class="s">로컬 검사 · CI · 병합 통제</div><a class="ev" href="#sandbox">샌드박스에서 보기 ↓</a></div>
   </div>
 </div></header>
 
@@ -391,12 +429,16 @@ page = f'''<!doctype html>
     </div>
     <ul class="focus">{focus_html}</ul>
   </div>
+  <div class="other">
+    <h3>교육</h3>
+    <ul>{edu_html}</ul>
+  </div>
 </div></section>
 
 <section id="projects"><div class="wrap">
   <div class="section-no mono">02 — PROJECTS</div>
   <h2>Projects</h2>
-  <div class="cards">{replant}{sandbox}{ticket}{studyo}</div>
+  <div class="cards">{replant}{ticket}{sandbox}{studyo}</div>
   <div class="other">
     <h3>이전 프로젝트</h3>
     <ul>{other_html}</ul>
@@ -434,7 +476,7 @@ page = f'''<!doctype html>
   <div class="modal-head"><strong id="modal-title"></strong><span><a id="modal-open" href="#" target="_blank" rel="noopener">새 탭에서 열기 ↗</a><button type="button" class="modal-close" aria-label="닫기">✕</button></span></div>
   <div class="modal-body"><iframe id="modal-frame" title="자료" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe></div>
 </dialog>
-<script src="main.js?v=8" defer></script>
+<script src="main.js?v=9" defer></script>
 </body>
 </html>
 '''

@@ -393,3 +393,46 @@ details.card:not([open]):hover { transform: translateY(-3px); box-shadow: 0 10px
   .erd3 { grid-template-columns: 1fr; padding: 16px; }
   .ec3 { padding-top: 0; }
 }
+
+/* Card header: label lines with repository links on the right */
+.card .label .label-v { font-weight: 400; }
+.card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 6px 12px; min-height: 40px; }
+.repo { display: flex; align-items: center; gap: 10px; color: var(--olive); margin-left: auto; }
+.repo .gh { display: inline-flex; align-items: center; min-height: 24px; font-size: 12.5px; font-weight: 700; color: var(--olive); text-decoration: none; white-space: nowrap; }
+.repo .gh:hover { color: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
+.repo .gh-mark { width: 14px; height: 14px; }
+
+/* Closed cards: result, tags, docs and toggle sit at the bottom, so cards in a row line up */
+details.card:not([open]) summary { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; }
+details.card:not([open]) .result { margin-top: auto; align-self: flex-start; }
+details.card:not([open]) .toggle { align-self: flex-start; }
+.card .docs:empty { min-height: 32px; }
+/* Two tag lines are reserved (chip 25.2px x 2 + 6px gap), so a card whose tags wrap does not push its result up */
+@media (min-width: 761px) { details.card:not([open]) .tags { min-height: 56.4px; align-content: flex-start; } }
+
+/* A demo link that no longer works */
+.doc.off { color: var(--muted); border-color: var(--line); cursor: default; }
+.doc.off::before { content: '○ '; color: var(--muted); }
+.doc.off:hover { background: #fff; color: var(--muted); border-color: var(--line); }
+.doc.off:hover::before { color: var(--muted); }
+
+/* Hero metrics: number, title, subtitle and link share rows across the three metrics */
+.metrics { grid-template-rows: repeat(4, auto); }
+.metric { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+.metric .ev { justify-self: start; align-self: start; display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--lime, #d6ef66); text-decoration: none; border-bottom: 1px solid rgba(214, 239, 102, .5); }
+
+/* Topics the author implemented in a team project */
+.topic h4 .own { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; margin-left: 8px; vertical-align: 3px; background: var(--lime, #d6ef66); color: var(--deep); }
+
+/* Topic shortcuts: one line that stays under the menu while an opened card is being read */
+.toc { position: sticky; top: var(--nav-h, 60px); z-index: 4; display: flex; align-items: center; gap: 12px; padding: 10px 0; margin-bottom: 8px; background: #fff; border-bottom: 1px solid var(--line); }
+.toc .toc-cap { flex: none; margin: 0; font-size: 12px; font-weight: 700; color: var(--olive); white-space: nowrap; }
+.toc-list { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.toc-list::-webkit-scrollbar { display: none; }
+.toc a { flex: none; white-space: nowrap; font-size: 12.5px; padding: 5px 10px; background: rgba(108, 106, 93, .08); color: var(--deep); text-decoration: none; }
+.toc a:hover, .toc a.on { background: var(--deep); color: #fff; }
+/* Faded edge on the side that has more topics */
+.toc-list.more-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.toc-list.more-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
+.toc-list.more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
+@media (max-width: 760px) { .toc { position: static; flex-direction: column; align-items: flex-start; gap: 6px; } .toc-list { flex-wrap: wrap; overflow-x: visible; } }

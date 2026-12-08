@@ -74,6 +74,7 @@
     const body = d.querySelector('.detail');
     if (!summary || !body) return;
     summary.addEventListener('click', (ev) => {
+      if (ev.target.closest('a')) return; // repository links in the card header open normally
       ev.preventDefault();
       if (d.dataset.busy) return;
       d.dataset.busy = '1';
@@ -124,6 +125,7 @@
     if (!btn) return;
     e.preventDefault();
     e.stopPropagation(); // the button sits inside a card summary; do not toggle the card
+    if (btn.classList.contains('off')) return; // link no longer works: status only
     title.textContent = btn.dataset.title;
     openLink.href = btn.dataset.src;
     frame.src = btn.dataset.embed;
@@ -132,4 +134,89 @@
   modal.querySelector('.modal-close').addEventListener('click', close);
   modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
   modal.addEventListener('close', () => { frame.src = 'about:blank'; }); // stop video playback
+})();
+
+// Hero metric links: open the card that backs the number and scroll to it.
+(function () {
+  document.querySelectorAll('.metric .ev').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const d = document.getElementById(a.getAttribute('href').slice(1));
+      if (!d) return;
+      e.preventDefault();
+      if (!d.open) d.querySelector('summary').click();
+      // Measure after opening: an open card spans the full row, so its position can change.
+      // A card not yet revealed is still shifted by its reveal transform; leave that shift out.
+      d.classList.add('in');
+      const shift = new DOMMatrix(getComputedStyle(d).transform).m42;
+      const navH = document.querySelector('.nav')?.offsetHeight || 0;
+      const top = d.getBoundingClientRect().top - shift + window.scrollY - navH - 12;
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+    });
+  });
+})();
+
+// Topic shortcuts inside an opened card: jump to a topic, and mark the topic being read.
+(function () {
+  const nav = document.querySelector('.nav');
+  const navH = () => nav?.offsetHeight || 0;
+  const setNavH = () => document.documentElement.style.setProperty('--nav-h', navH() + 'px');
+  setNavH();
+  window.addEventListener('resize', setNavH);
+  const tocs = Array.from(document.querySelectorAll('.toc'));
+  const offset = (toc) => navH() + (getComputedStyle(toc).position === 'sticky' ? toc.offsetHeight : 0) + 12;
+  tocs.forEach((toc) => {
+    toc.querySelectorAll('a').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        const t = document.getElementById(a.getAttribute('href').slice(1));
+        if (!t) return;
+        e.preventDefault();
+        const top = t.getBoundingClientRect().top + window.scrollY - offset(toc);
+        const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+      });
+    });
+  });
+  // Mark which side of a one-line list has more topics, and let the mouse wheel move it sideways.
+  const edges = (toc) => {
+    const max = toc.scrollWidth - toc.clientWidth;
+    toc.classList.toggle('more-l', max > 1 && toc.scrollLeft > 1);
+    toc.classList.toggle('more-r', max > 1 && toc.scrollLeft < max - 1);
+  };
+  tocs.forEach((toc) => {
+    const list = toc.querySelector('.toc-list');
+    list.addEventListener('scroll', () => edges(list), { passive: true });
+    list.addEventListener('wheel', (e) => {
+      if (list.scrollWidth <= list.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const max = list.scrollWidth - list.clientWidth;
+      const next = Math.min(max, Math.max(0, list.scrollLeft + e.deltaY));
+      if (next === list.scrollLeft) return; // at an end: let the page scroll
+      e.preventDefault();
+      list.scrollLeft = next;
+    }, { passive: false });
+    new ResizeObserver(() => edges(list)).observe(list);
+  });
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    tocs.forEach((toc) => {
+      if (!toc.closest('details.card').open) return;
+      const links = Array.from(toc.querySelectorAll('a'));
+      const line = offset(toc) + 8;
+      let current = null;
+      links.forEach((a) => {
+        const t = document.getElementById(a.getAttribute('href').slice(1));
+        if (t && t.getBoundingClientRect().top <= line) current = a;
+      });
+      links.forEach((a) => a.classList.toggle('on', a === current));
+      // Keep the marked topic visible inside the one-line list.
+      const list = toc.querySelector('.toc-list');
+      if (current && list.scrollWidth > list.clientWidth) {
+        const l = current.offsetLeft - list.offsetLeft, r = l + current.offsetWidth;
+        if (l < list.scrollLeft || r > list.scrollLeft + list.clientWidth) list.scrollLeft = l - 80;
+      }
+    });
+  };
+  window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
 })();
