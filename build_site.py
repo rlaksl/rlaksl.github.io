@@ -333,7 +333,7 @@ focus_html = ''.join('<li><span class="n mono">%02d</span><div><div class="h">%s
 
 contacts = [('Email', 'mailto:eehiuh@gmail.com', 'eehiuh@gmail.com'), ('GitHub', GH, 'github.com/rlaksl'),
             ('Technical Wiki', WIKI, '기술 구현 및 설계 기록'), ('REPLANT', REPLANT, '백엔드 프로젝트 저장소'),
-            ('Financial Sandbox', SBX, '금융 인증 API 샌드박스 저장소'), ('PDF Portfolio', 'assets/portfolio.pdf', '전체 포트폴리오 PDF (33쪽)')]
+            ('Financial Sandbox', SBX, '금융 인증 API 샌드박스 저장소'), ('PDF Portfolio', 'assets/portfolio.pdf', '전체 포트폴리오 PDF')]
 contact_html = ''.join('<li><a href="%s"><span class="k">%s</span><span class="v">%s</span><span class="go">↗</span></a></li>' % (h, k, v) for k, h, v in contacts)
 
 page = f'''<!doctype html>
