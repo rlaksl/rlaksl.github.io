@@ -220,3 +220,38 @@
   window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
   update();
 })();
+
+// Email links copy the address instead of opening a mail app, which many visitors do not have set up.
+// Without JavaScript, or if copying fails, the mailto link works as before.
+(function () {
+  const copyText = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (err) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    }
+  };
+  document.querySelectorAll('a[href^="mailto:"]').forEach((a) => {
+    const label = a.querySelector('.v') || a; // contact list shows the address in .v
+    const original = label.textContent;
+    let timer;
+    a.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const addr = a.getAttribute('href').slice(7);
+      if (!(await copyText(addr))) { window.location.href = a.href; return; }
+      label.textContent = '복사되었습니다';
+      clearTimeout(timer);
+      timer = setTimeout(() => { label.textContent = original; }, 2000);
+    });
+  });
+})();

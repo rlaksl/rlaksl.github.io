@@ -43,7 +43,8 @@ def flow(lanes):
 def topic(title, sub, rows, src='', ba=None, fig='', table='', mine=False):
     """mine: a topic the author implemented in a team project (marked '본인 구현')."""
     r = ''.join('<dt>%s</dt><dd>%s</dd>' % (k, v) for k, v in rows)
-    s = '<p class="src">근거 · %s</p>' % src if src else ''
+    # Source links sit in their own row, aligned with the descriptions above, each marked with ↗.
+    s = '<dl class="rows src-row"><dt></dt><dd>%s</dd></dl>' % src.replace('</a>', ' ↗</a>') if src else ''
     b = ''
     if ba:
         b = ('<div class="ba"><div class="as"><span class="tag">AS-IS</span><p>%s</p></div><span class="arr">→</span>'
@@ -108,10 +109,10 @@ def seats_fig(cols=24, rows=6, win=(2, 11)):
             cls = 'seat win' if (r, c) == win else 'seat'
             cells.append('<i class="%s" style="--d:%dms"></i>' % (cls, (r * cols + c) * 6))
     return ('<div class="seats-fig"><div class="seats" style="--cols:%d" role="img" aria-label="같은 좌석에 몰린 요청 중 한 건만 성공">%s</div>'
-            '<div class="seats-legend"><div><b>19,000</b><span>동일 좌석 동시 요청</span></div>'
-            '<div class="win-l"><b>1</b><span>예약 성공</span></div>'
-            '<div><b>18,999</b><span>버전 충돌로 실패</span></div></div>'
-            '<p class="seats-note">칸 하나하나는 요청을 상징합니다. 실제 요청 수만큼 그린 것은 아닙니다.</p></div>') % (cols, ''.join(cells))
+            '<div class="seats-legend"><div><b>19,000</b><span>서로 다른 사용자, 동일 좌석에 각 1회 요청</span></div>'
+            '<div class="win-l"><b>1</b><span>임시 점유 성공</span></div>'
+            '<div><b>18,999</b><span>HTTP 409 응답</span></div></div>'
+            '<p class="seats-note">각 칸은 요청을 상징합니다. 연결을 미리 준비한 뒤 공통 시작 신호를 보냈으며, 첫 요청과 마지막 요청의 시작 간격은 약 2.88초였습니다.</p></div>') % (cols, ''.join(cells))
 
 
 def msa_fig():
@@ -309,24 +310,28 @@ sandbox = card(
 ticket = card(
     'ticket', '개인 프로젝트 | 2025.12 시작 · 2026.12 개선 및 재검증', None,
     [('Backend', TICKET)], '티켓 예매 시스템',
-    '병원 예약 시스템을 만들며 겪은 예약 중복 문제를 계기로, 요청이 몰리는 예약 상황을 직접 검증하는 프로젝트로 이어갔습니다.',
-    '동일 좌석 요청 19,000건 중 중복 예약 0건',
-    ['Spring Boot', 'JPA', 'MySQL', 'Redis', 'WebSocket', 'JMeter'],
-    topic('19,000건 동시 요청, 중복 예약 0건', '낙관적 잠금으로 중복 예약 방지', fig=SEATS, rows=[
-        ('방식', 'JPA @Version 낙관적 잠금. 같은 좌석을 동시에 조회해도 먼저 UPDATE한 요청만 성공하고, 나머지는 버전 충돌로 실패 처리합니다.'),
-        ('결과', '동일 좌석 동시 요청 19,000건 → 성공 1건 · 실패 18,999건 (570.3 TPS)'),
-        ('조건', 'JMeter 5.6.3 · 로컬(내장 Tomcat) · MySQL 8.x · Redis(Docker). README 기록 기준이며 대기열 도입 전 측정입니다.'),
-    ], src='<a href="%s">concert-ticketing-be README</a>' % TICKET)
-    + topic('입장은 대기열이, 정합성은 DB가', '요청이 한꺼번에 몰리면? — Redis 대기열과 입장 제어', rows=[
-        ('결정', '<b>입장은 대기열이, 정합성은 DB가.</b> Redis Sorted Set으로 순서를 관리하고 동시 입장을 1,000명으로 제한해 유효기간 5분의 입장 토큰을 발급합니다.'),
-        ('실시간', 'WebSocket(STOMP)으로 좌석 선택 · 예약 · 취소 상태를 전달합니다.'),
-        ('한계', '대기열만으로 중복 예약을 보장하지 않습니다. 정합성은 DB가 맡습니다.'),
-    ])
-    + topic('정합성과 처리량은 서로 다른 테스트', '테스트 목적에 따라 결과를 해석합니다', [
-        ('동시성', '동일 좌석 10,000명 / 19,000명 — 각 테스트에서 예약 성공 1명'),
-        ('부하', '서로 다른 좌석 10,000건 — 오류율 0% · 164.7 TPS · 평균 응답 1,309ms (Ramp-up 60초)'),
-        ('한계', '원본 .jmx와 결과 리포트는 저장소에 없고, README 기록을 기준으로 합니다.'),
-    ]))
+    '병원 예약 시스템을 만들며 겪은 중복 예약 문제를 계기로, 한 좌석에 요청이 몰려도 한 명만 점유할 수 있는 예매 시스템을 만들었습니다. KOPIS 공식 API에서 가져온 실제 공연을 둘러보고, 대기열부터 좌석 선택과 예매 확정까지 이어지는 체험 흐름을 구현했습니다.',
+    '서로 다른 19,000명이 같은 좌석에 요청해 임시 점유 성공 1건',
+    ['Java 17', 'Spring Boot', 'JPA', 'MySQL', 'Redis', 'WebSocket', 'JMeter', 'KOPIS Open API'],
+    topic('동일 좌석 요청 19,000건, 중복 점유 0건', '한 좌석을 여러 사용자가 요청해도 최종 점유자는 한 명만 남았습니다.', fig=SEATS, rows=[
+        ('방식', 'JPA @Version으로 같은 좌석의 상태 변경을 제어했습니다. 이미 점유된 좌석이나 커밋 시점의 버전 충돌은 HTTP 409로 반환하도록 처리했습니다.'),
+        ('결과', '서로 다른 사용자 19,000명이 같은 좌석을 한 번씩 요청했습니다. 임시 점유 성공 1건, 409 18,999건, 500 및 연결 오류 0건이었고, MySQL에서 최종 점유자 한 명을 확인했습니다.'),
+        ('조건', 'JMeter 5.6.3으로 TCP 연결 19,000개를 미리 열고 공통 시작 신호를 보냈습니다. 첫 요청과 마지막 요청의 시작 간격은 약 2.88초였습니다. 이 경합 시험에서만 입장 정원을 19,000명으로 설정했습니다.'),
+    ], src=' · '.join('<a href="%s">%s</a>' % (u, l) for l, u in [
+        # GitHub's file page cannot show the 2.2 MB JTL, so it links to the raw file.
+        ('JMeter 원본', 'https://raw.githubusercontent.com/rlaksl/concert-ticketing-be/main/docs/benchmarks/same-seat-19000/burst-results.jtl'),
+        ('대시보드', TICKET + '/blob/main/docs/benchmarks/same-seat-19000/jmeter-dashboard.png'),
+        ('MySQL 확인 결과', TICKET + '/blob/main/docs/benchmarks/same-seat-19000/db-verification.txt')]))
+    + topic('대기열은 입장을 제한하고 DB는 좌석 점유를 보장', '대기열 정원 준수와 동일 좌석의 중복 점유 방지를 별도 시나리오로 검증했습니다.', rows=[
+        ('입장 제어', 'Redis Sorted Set으로 대기 순서를 관리하고, Lua 스크립트에서 정원 확인과 입장 처리를 한 번에 수행합니다. 기본 입장 정원은 회차당 1,000명입니다. 좌석을 요청할 때는 입장 토큰과 실제 입장 만료 시각을 함께 확인합니다.'),
+        ('대기열 검증', '기본 정원에서 19,000명이 진입을 요청했고, 전원 응답을 받았습니다. Redis에서 입장 1,000명 · 대기 18,000명을 확인했습니다.'),
+        ('실시간 좌석 상태', 'DB 커밋이 끝난 뒤 좌석 버전을 WebSocket 알림에 담았습니다. 화면은 이미 반영한 버전보다 오래된 알림을 무시해, 늦게 도착한 취소 알림이 새 예약 상태를 덮어쓰는 문제를 막습니다.'),
+    ], src='<a href="%s#readme">티켓 예매 저장소 README</a>' % TICKET)
+    + topic('실제 공연 정보로 이어지는 자체 예매 체험', 'KOPIS에서 가져온 공연을 선택하고, 같은 사이트에서 예매 확정까지 체험합니다.', rows=[
+        ('공연 수집', 'KOPIS 공식 API에서 공연명 · 공연장 · 기간 · 장르를 가져와 MySQL에 저장했습니다. 공급원과 외부 공연 ID를 기준으로 기존 공연을 갱신합니다. 목록과 상세는 저장된 데이터를 읽으므로 KOPIS 호출에 실패해도 기존 목록을 볼 수 있습니다.'),
+        ('예매 체험', 'KOPIS 공연 한 건에 자체 체험 회차 1개와 좌석 30개를 연결했습니다. 대기열 진입부터 좌석 임시 점유와 예매 확정까지 실행했고, 공연 정보를 다시 수집해도 기존 체험 회차와 좌석 상태가 유지되는 것을 확인했습니다.'),
+        ('화면 표시', '실제 공연 정보와 체험용 회차 · 좌석을 화면에서 구분했습니다. 외부에서 가져온 제목과 공연장 이름은 텍스트로 렌더링합니다.'),
+    ], src='<a href="%s/tree/feat/kopis-concert-integration">KOPIS 연동 구현 브랜치</a>' % TICKET))
 
 studyo = card(
     'studyo', '6인 팀 프로젝트 | 2025.07 - 08', '팀장 · 기획 · 디자인 · 풀스택',
@@ -384,7 +389,7 @@ page = f'''<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Red+Hat+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body class="v-bold">
 <nav class="nav"><div class="wrap">
@@ -409,7 +414,7 @@ page = f'''<!doctype html>
     <a class="btn btn-pdf" href="assets/portfolio.pdf" target="_blank" rel="noopener">PDF 포트폴리오 ↓</a>
   </div>
   <div class="metrics hero-in">
-    <div class="metric"><div class="num"><span class="count" data-to="19000">19,000</span><small>건</small></div><div class="t">동시 예약 요청 검증</div><div class="s">동일 좌석 중복 예약 0건</div><a class="ev" href="#ticket">티켓 예매에서 보기 ↓</a></div>
+    <div class="metric"><div class="num"><span class="count" data-to="19000">19,000</span><small>건</small></div><div class="t">동일 좌석 요청 검증</div><div class="s">임시 점유 성공 1건 · 중복 점유 0건</div><a class="ev" href="#ticket">티켓 예매에서 보기 ↓</a></div>
     <div class="metric"><div class="num"><span class="count" data-to="6">6</span><small>개</small></div><div class="t">마이크로서비스 구조 전환 참여</div><div class="s">서비스 분리 및 분산 인증</div><a class="ev" href="#replant">REPLANT에서 보기 ↓</a></div>
     <div class="metric"><div class="num"><span class="count" data-to="3">3</span><small>단계</small></div><div class="t">개발 보안 검증 체계</div><div class="s">로컬 검사 · CI · 병합 통제</div><a class="ev" href="#sandbox">샌드박스에서 보기 ↓</a></div>
   </div>
@@ -476,7 +481,7 @@ page = f'''<!doctype html>
   <div class="modal-head"><strong id="modal-title"></strong><span><a id="modal-open" href="#" target="_blank" rel="noopener">새 탭에서 열기 ↗</a><button type="button" class="modal-close" aria-label="닫기">✕</button></span></div>
   <div class="modal-body"><iframe id="modal-frame" title="자료" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe></div>
 </dialog>
-<script src="main.js?v=9" defer></script>
+<script src="main.js?v=10" defer></script>
 </body>
 </html>
 '''

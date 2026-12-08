@@ -100,8 +100,9 @@ details.card[open] .toggle::after { content: '접기 ↑'; }
 .rows dt { font-weight: 700; color: var(--olive); }
 .rows dd { margin: 0; }
 .rows dd b { color: var(--ink); }
-.topic .src { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
-.topic .src a { color: var(--olive); }
+.topic .src-row { margin-top: 14px; font-size: 13px; color: var(--muted); }
+.topic .src-row a { color: var(--olive); font-weight: 700; text-decoration: none; }
+.topic .src-row a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 4px 0 0; }
 .facts div { background: var(--tint); padding: 16px; }
 .facts b { display: block; font-size: 22px; color: var(--deep); }
