@@ -112,7 +112,7 @@ def seats_fig(cols=24, rows=6, win=(2, 11)):
             '<div class="seats-legend"><div><b>19,000</b><span>서로 다른 사용자, 동일 좌석에 각 1회 요청</span></div>'
             '<div class="win-l"><b>1</b><span>임시 점유 성공</span></div>'
             '<div><b>18,999</b><span>HTTP 409 응답</span></div></div>'
-            '<p class="seats-note">각 칸은 요청을 상징합니다. 연결을 미리 준비한 뒤 공통 시작 신호를 보냈으며, 첫 요청과 마지막 요청의 시작 간격은 약 2.88초였습니다.</p></div>') % (cols, ''.join(cells))
+            '<p class="seats-note">각 칸은 요청을 상징합니다.</p></div>') % (cols, ''.join(cells))
 
 
 def msa_fig():
