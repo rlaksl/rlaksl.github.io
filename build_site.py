@@ -276,7 +276,7 @@ replant = card(
         ('장애 실험', '로컬 측정(PR #655, 미병합): 정상 탈퇴 10/10 성공 · 평균 127ms · 직후 기존 Access 401. Settlement 오류 · 지연은 503 후 재시도 성공.'),
     ], src='%s · %s · %s · %s · ADR 0028' % (pr(454), pr(530), pr(544), pr(566)), mine=True),
     doc_items=[('결과보기 · 서비스 종료', None, None),
-               ('시연영상', yt('cV29dyGJ68o') + '?start=388', 'https://www.youtube.com/watch?v=cV29dyGJ68o&t=388s'),
+               ('시연영상', yt('cV29dyGJ68o'), 'https://www.youtube.com/watch?v=cV29dyGJ68o'),
                ('발표자료', 'assets/replant-report.pdf', 'assets/replant-report.pdf')])
 
 sandbox = card(
