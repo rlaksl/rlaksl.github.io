@@ -355,7 +355,7 @@ other_html = ''.join('<li><div><b>%s</b><span>%s</span></div><div>%s%s</div><a c
 
 education = [('프로그래머스 데브코스 심화', '2026.09–11 | 344시간', 'Spring AI와 MSA를 활용한 백엔드 개발'),
              ('프로젝트 기반 풀스택 개발자 취업캠프', '2025.01–08 | 1206시간', 'Java · Spring Boot · Oracle 백엔드 개발, React 프론트엔드, AWS 배포'),
-             ('학점은행제 컴퓨터공학 학사과정', '2025.04 - 진행 중', '데이터베이스 · 자료구조 · 알고리즘 · 운영체제 · 컴퓨터네트워크 등 23과목 이수')]
+             ('학점은행제 컴퓨터공학 학사과정', '2025.04 - 진행 중', '자료구조, 알고리즘, 운영체제, 데이터베이스, 컴퓨터네트워크, 인터넷보안 외 21과목 이수')]
 # Same list layout as 이전 프로젝트 (.other); the empty last cell keeps its three-column grid.
 edu_html = ''.join('<li><div><b>%s</b><span>%s</span></div><div>%s</div><i></i></li>' % e for e in education)
 
