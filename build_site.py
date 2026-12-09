@@ -12,7 +12,7 @@ SBX = 'https://github.com/rlaksl/financial-verification-sandbox'
 TICKET = 'https://github.com/rlaksl/concert-ticketing-be'
 STUDYO = 'https://github.com/rlaksl/studyO-backend'
 STUDYO_FE = 'https://github.com/rlaksl/studyO-frontend'
-WIKI = 'https://github.com/rlaksl/portfolio_hwanhui/wiki'
+WIKI = 'https://github.com/rlaksl/rlaksl.github.io/wiki'
 STUDYO_DECK = 'https://www.figma.com/deck/wcNAN0dl7TiPoTO4TzYsaJ/StudyO-PPT?node-id=1-140&t=PI0KkJlneVQUEtio-1&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1'
 MMALL_PLAN = 'https://www.figma.com/proto/UG7itBeM6mzU3uAY8uKA7W/%ED%8F%AC%ED%8F%B4-%EA%B8%B0%ED%9A%8D%EC%84%9C--%EB%B0%9C%ED%91%9C-%EB%8C%80%EB%B3%B8?node-id=1-44&t=1QX3At6wkCADjdZJ-1&scaling=contain&content-scaling=fixed&page-id=0%3A1'
 JN_SLIDES = 'https://docs.google.com/presentation/d/1kZLok7ghs3k1yS8DlzHbeXU9XlowPUsiCXJ1jTjBqGU'
@@ -20,6 +20,11 @@ JN_SLIDES = 'https://docs.google.com/presentation/d/1kZLok7ghs3k1yS8DlzHbeXU9Xlo
 
 def wiki(page):
     return WIKI + '/' + urllib.parse.quote(page.replace(' ', '-'))
+
+
+def wdoc(page, anchor=''):
+    """Link to the wiki page (and chapter anchor) that documents a topic."""
+    return '<a href="%s%s">기술 문서</a>' % (wiki(page), '#' + anchor if anchor else '')
 
 
 def pr(n):
@@ -211,11 +216,11 @@ replant = card(
         ('구조', 'API Gateway에서 JWT를 검증하고, 서비스마다 DB를 논리적으로 분리했습니다.'),
         ('통신', '동기 조회는 내부 REST API, 상태 전파는 Kafka와 Outbox 기반 이벤트로 처리합니다.'),
         ('담당', '회원 도메인 · 리뷰 · 공통 인증 · 메시징 모듈 · MSA 전환 참여'),
-    ], src='%s · %s · %s' % (pr(269), pr(312), pr(350)))
+    ], src='%s · %s · %s · %s' % (pr(269), pr(312), pr(350), wdoc('모노레포(Gradle 멀티 프로젝트) 구성 기록')))
     + topic('시스템 아키텍처', '요청은 Gateway에서 한 번, 서비스에서 한 번 더 검증합니다', fig=arch_fig(), rows=[
         ('인증', 'member가 RS256 개인키로 발급하고, Gateway와 각 서비스는 공개키로 검증합니다.'),
         ('데이터', '한 PostgreSQL 인스턴스 안에서 서비스마다 DB와 계정을 나누고, 다른 서비스 DB를 참조하는 FK를 두지 않습니다.'),
-    ])
+    ], src=wdoc('Spring Security · JWT 인증인가 설계', 'section-3'))
     + topic('담당 도메인 ERD · API', 'member_db 7개 테이블 · market_db 리뷰 2개 테이블', fig=erd_fig() + review_erd(), rows=[
         ('설계', '탈퇴 기록은 member_id 없이 HMAC만 남겨, 익명화한 뒤에도 30일 재가입 제한을 확인합니다. 계좌는 암호문과 HMAC 비교값을 함께 저장합니다.'),
         ('리뷰', '판매자 주문당 1건을 seller_order_id UNIQUE로 보장해 동시에 써도 1건만 저장하고, 삭제는 소프트 삭제로 처리해 다시 쓸 수 없게 했습니다.'),
@@ -243,7 +248,7 @@ replant = card(
         ('결정', '<b>폐기 시각으로 Access를, 인증 버전으로 Refresh를 막습니다.</b> Gateway는 iat가 폐기 시각보다 이전인 Access를 거부하고, Refresh는 인증 버전이 다르면 재발급을 거부합니다.'),
         ('대안 비교', 'JPA @Version은 인증과 무관한 수정에도 Refresh를 무효화하고, 커밋 전 Redis 기록은 롤백 시 정상 회원을 막아서 채택하지 않았습니다.'),
         ('보완', 'Redis 기록이 실패해도 DB 변경과 같은 트랜잭션에 저장한 폐기 작업을 재처리합니다 (10초 간격 · 실패 시 10초 → 30초 → 1분).'),
-    ], src='%s · %s · %s · ADR 0022' % (pr(271), pr(312), pr(455)), mine=True)
+    ], src='%s · %s · %s · ADR 0022 · %s' % (pr(271), pr(312), pr(455), wdoc('Spring Security · JWT 인증인가 설계', 'section-4')), mine=True)
     + topic('같은 초 401을 정상 발급으로', '폐기와 같은 초에 로그인하면 왜 401일까?', ba=('폐기와 같은 초에 발급한 정상 Access도 401', '발급 초 &gt; 최근 폐기 초를 보장해 정상 발급'),
           table=alt_table([('Gateway 규칙을 iat &lt; 끊은 시각으로', '폐기보다 먼저 발급된 같은 초 Access가 통과'),
                            ('iat를 다음 초로 기록', '실제 발급 시각과 다른 값이 토큰에 남음'),
@@ -253,7 +258,7 @@ replant = card(
         ('문제', 'Gateway는 iat ≤ 끊은 시각인 Access를 거절해, 폐기와 같은 초에 정상 발급한 Access도 401을 받았습니다.'),
         ('결정', '<b>규칙은 그대로, 발급 시점을 보장합니다.</b> DB 기준 발급 초가 최근 폐기 초보다 클 때만 발급하고, 아니면 롤백 → 잠금 밖 대기(최대 1초) → 재시도합니다.'),
         ('검증', 'member 전체 테스트 711개 통과 (로컬 · 실패 0 · 건너뜀 0). Gateway를 통한 실제 HTTP 통과는 테스트 범위 밖입니다.'),
-    ], src='%s · ADR 0032' % pr(641), mine=True)
+    ], src='%s · ADR 0032 · %s' % (pr(641), wdoc('Spring Security · JWT 인증인가 설계', 'section-4')), mine=True)
     + topic('암호화한 계좌로도 중복 등록 차단', '암호화하면서 중복을 검증할 수 있을까?', ba=('무작위 IV 암호문은 매번 달라 비교 불가', 'HMAC 비교값 + DB UNIQUE로 동시 등록까지 거부'),
           table=alt_table([('AES 암호문끼리 비교', 'nonce가 매번 달라 같은 계좌를 판별할 수 없음'),
                            ('일반 SHA-256', '비밀키가 없어 계좌번호 대입 공격을 고려해야 함'),
@@ -264,7 +269,7 @@ replant = card(
         ('결정', '<b>복원은 AES-256-GCM으로, 중복 비교는 HMAC-SHA256으로 — 키와 책임을 나눕니다.</b> 동시 등록 요청은 DB UNIQUE가 최종 거부합니다.'),
         ('검증', 'member 테스트 520개 통과(+50, 로컬). 실제 PostgreSQL UNIQUE 제약과 일회용 토큰 재사용 방지를 통합 테스트로 확인했습니다.'),
         ('한계', '외부 계좌 인증 API를 쓰지 않아 계좌 실존 · 예금주 일치 · 소유 여부는 검증하지 않습니다.'),
-    ], src=pr(489), mine=True)
+    ], src='%s · %s' % (pr(489), wdoc('계좌 변경 및 HMAC 기반 중복 검증')), mine=True)
     + topic('Kafka 이벤트 속 민감정보를 필드 단위로 암호화', '서비스 사이를 오가는 민감정보는 누가 지킬까?', rows=[
         ('결정', '<b>이벤트 필드 단위 암호화.</b> AES-256-GCM, 랜덤 IV, 키 버전과 AAD로 암호문과 접두사의 위변조를 검증합니다.'),
         ('키 교체', '현재 키로 암호화하고, 접두사의 키 버전으로 복호화해 이전 키로 만든 암호문도 읽습니다.'),
@@ -274,7 +279,7 @@ replant = card(
         ('결정', '<b>세 서비스가 모두 허용할 때만 탈퇴합니다.</b> Market · Payment · Settlement를 병렬 조회하고, 모두 ALLOWED일 때만 진행하는 Fail-closed 정책입니다.'),
         ('트랜잭션', '외부 호출 동안 DB 잠금을 쥐지 않고, 최종 트랜잭션에서 상태와 인증 버전을 다시 확인합니다.'),
         ('장애 실험', '로컬 측정(PR #655, 미병합): 정상 탈퇴 10/10 성공 · 평균 127ms · 직후 기존 Access 401. Settlement 오류 · 지연은 503 후 재시도 성공.'),
-    ], src='%s · %s · %s · %s · ADR 0028' % (pr(454), pr(530), pr(544), pr(566)), mine=True),
+    ], src='%s · %s · %s · %s · ADR 0028 · %s' % (pr(454), pr(530), pr(544), pr(566), wdoc('회원 탈퇴 및 개인정보 익명화 · 재가입 제한')), mine=True),
     doc_items=[('결과보기 · 서비스 종료', None, None),
                ('시연영상', yt('cV29dyGJ68o'), 'https://www.youtube.com/watch?v=cV29dyGJ68o'),
                ('발표자료', 'assets/replant-report.pdf', 'assets/replant-report.pdf')])
