@@ -1,23 +1,26 @@
+<div align="center">
+
 # rlaksl.github.io
 
-백엔드 개발자 김환희의 포트폴리오 사이트입니다.
+### 백엔드 개발자 김환희의 포트폴리오 사이트
 
-**[rlaksl.github.io](https://rlaksl.github.io)**
+프로젝트별 설계 결정과 검증 결과를 한곳에 정리했습니다.
 
-| | |
-|---|---|
-| 기술 문서 | [Engineering Wiki](https://github.com/rlaksl/rlaksl.github.io/wiki) |
-| PDF 포트폴리오 | [assets/portfolio.pdf](assets/portfolio.pdf) |
-| GitHub 프로필 | [github.com/rlaksl](https://github.com/rlaksl) |
+<p><a href="https://rlaksl.github.io/"><img src="https://img.shields.io/badge/Portfolio%E2%80%82%E2%80%8B-rlaksl.github.io-D6EF66?style=flat-square&labelColor=26290E" alt="Portfolio"/></a>&nbsp;&nbsp;&nbsp;<a href="https://rlaksl.github.io/assets/portfolio.pdf"><img src="https://img.shields.io/badge/Portfolio%E2%80%82%E2%80%8B-PDF-FF8A1F?style=flat-square&labelColor=142438" alt="Portfolio PDF"/></a>&nbsp;&nbsp;&nbsp;<a href="https://github.com/rlaksl/rlaksl.github.io/wiki"><img src="https://img.shields.io/badge/Technical_Wiki%E2%80%82%E2%80%8B-설계_·_구현_기록-8FB0D4?style=flat-square&labelColor=142438" alt="Technical Wiki"/></a></p>
 
-## 구성
+</div>
 
-| 파일 | 역할 |
-|---|---|
-| `build_site.py` | 사이트 내용의 원본. 실행하면 `index.html`을 생성 |
-| `index.html` | 생성된 페이지 (직접 수정하지 않음) |
-| `style.css` · `main.js` | 화면 스타일과 동작 |
-| `assets/` | 이미지, PDF 등 정적 파일 |
+<br/>
+
+## 🗂️ 구성
+
+<b>01</b>&emsp;<b>build_site.py</b><br/>&emsp;&emsp;사이트 내용의 원본입니다. 실행하면 index.html을 생성합니다.
+
+<b>02</b>&emsp;<b>index.html</b><br/>&emsp;&emsp;생성된 페이지입니다. 직접 수정하지 않고 build_site.py를 고쳐 다시 생성합니다.
+
+<b>03</b>&emsp;<b>style.css · main.js</b><br/>&emsp;&emsp;화면 스타일과 동작입니다.
+
+<b>04</b>&emsp;<b>assets/</b><br/>&emsp;&emsp;이미지, PDF, 파비콘 등 정적 파일입니다.
 
 ```
 python build_site.py
